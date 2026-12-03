@@ -2,6 +2,7 @@
 # PandaLock - password strength checker
 # The password is only checked in memory. It is never stored or saved.
 
+import os
 import random
 
 # About how many guesses per second one high-end gaming GPU (like an RTX 4090)
@@ -16,14 +17,22 @@ DICTIONARY_GUESSES = 1000000
 # Age of the universe in years, for comparison
 UNIVERSE_AGE_YEARS = 13800000000
 
-# Full passwords that show up in breach dumps all the time
-COMMON_PASSWORDS = [
-    "password", "password1", "password123", "123456", "12345678",
-    "123456789", "1234567890", "qwerty", "qwerty123", "abc123",
-    "111111", "iloveyou", "admin", "welcome", "letmein",
-    "monkey", "dragon", "football", "baseball", "sunshine",
-    "princess", "master", "shadow", "trustno1", "passw0rd",
-]
+# The 10,000 most common passwords from real breach dumps.
+# List from SecLists (github.com/danielmiessler/SecLists, MIT License).
+# A set makes checking "is this password on the list?" instant.
+def load_common_passwords():
+    folder = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(folder, "10k-most-common.txt")
+    passwords = set()
+    with open(path, encoding="utf-8", errors="ignore") as file:
+        for line in file:
+            word = line.strip().lower()
+            if word != "":
+                passwords.add(word)
+    return passwords
+
+
+COMMON_PASSWORDS = load_common_passwords()
 
 # Words, names, and patterns that show up over and over inside hacked passwords.
 # If any of these appear anywhere in a password, attackers will find it fast.
@@ -102,10 +111,7 @@ def check_special(password):
 
 # Check if the whole password is on the common password list
 def check_common(password):
-    for i in range(len(COMMON_PASSWORDS)):
-        if password.lower() == COMMON_PASSWORDS[i]:
-            return True
-    return False
+    return password.lower() in COMMON_PASSWORDS
 
 
 # Undo common symbol swaps so "p@ssw0rd" reads as "password"
